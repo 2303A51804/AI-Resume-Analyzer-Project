@@ -12,6 +12,10 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024  # 32 MB total request
+@app.route("/")
+def home():
+    return render_template("index.html")
+
 
 try:
     nlp = spacy.load("en_core_web_sm")
