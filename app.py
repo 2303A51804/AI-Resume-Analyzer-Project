@@ -21,27 +21,10 @@ except OSError:
 
 EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
 PHONE_RE = re.compile(r"(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}")
-@app.route("/", methods=["GET", "POST"])
-def index():
-    job_description = ""
-    errors = []
-    results = []
-    summary = None
 
-    return render_template(
-        "index.html",
-        job_description=job_description,
-        errors=errors,
-        results=results,
-        summary=summary,
-    )
 
 # 🔹 RUN APP (VERY IMPORTANT FOR RENDER)
-import os
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
 
 
 
@@ -215,14 +198,12 @@ def build_suggestions(
     if not out:
         out.append("Strong alignment — tighten metrics and role-specific outcomes to stand out further.")
     return out
-
-
 @app.route("/", methods=["GET", "POST"])
 def index():
     job_description = ""
-    errors: list[str] = []
-    results: list[dict] = []
-    summary: dict | None = None
+    errors = []
+    results = []
+    summary = None
 
     if request.method == "POST":
         job_description = (request.form.get("job_description") or "").strip()
@@ -230,66 +211,77 @@ def index():
 
         if not job_description:
             errors.append("Please paste a job description.")
+
         valid_files = [f for f in files if f and f.filename]
         if not valid_files:
             errors.append("Please upload at least one PDF or DOCX resume.")
 
-        parsed: list[tuple[str, str]] = []
+        parsed = []
+
         for f in valid_files:
             safe = secure_filename(f.filename or "resume")
             ext = safe.lower().rsplit(".", 1)
+
             if len(ext) < 2 or ext[1] not in ("pdf", "docx"):
                 errors.append(f"Skipped unsupported file: {safe}")
                 continue
+
             text = extract_resume_text(f)
+
             if not text or len(text.strip()) < 30:
                 errors.append(f"Could not read enough text from: {safe}")
                 continue
+
             parsed.append((safe, text))
 
         if parsed and job_description:
             rows = []
+
             for name, resume_text in parsed:
                 sim = tfidf_similarity_percent(job_description, resume_text)
                 ats = ats_score(resume_text)
                 kw_pct, matched_kw, missing_kw = keyword_scores(job_description, resume_text)
                 sk = skill_relevance_percent(job_description, resume_text)
+
                 final = round(0.35 * sim + 0.25 * ats + 0.25 * kw_pct + 0.15 * sk)
                 decision = "ACCEPT" if final >= 52 else "REJECT"
-                rows.append(
-                    {
-                        "resume_name": name,
-                        "resume_text": resume_text,
-                        "similarity_pct": round(sim, 1),
-                        "ats_score": ats,
-                        "keyword_score": round(kw_pct, 1),
-                        "skill_relevance": round(sk, 1),
-                        "final_score": final,
-                        "decision": decision,
-                        "matched_keywords": matched_kw,
-                        "missing_keywords": missing_kw,
-                        "top_resume_keywords": top_resume_keywords(resume_text),
-                        "suggestions": build_suggestions(
-                            matched_kw, missing_kw, ats, kw_pct, sim
-                        ),
-                    }
-                )
+
+                rows.append({
+                    "resume_name": name,
+                    "resume_text": resume_text,
+                    "similarity_pct": round(sim, 1),
+                    "ats_score": ats,
+                    "keyword_score": round(kw_pct, 1),
+                    "skill_relevance": round(sk, 1),
+                    "final_score": final,
+                    "decision": decision,
+                    "matched_keywords": matched_kw,
+                    "missing_keywords": missing_kw,
+                    "top_resume_keywords": top_resume_keywords(resume_text),
+                    "suggestions": build_suggestions(
+                        matched_kw, missing_kw, ats, kw_pct, sim
+                    ),
+                })
 
             rows.sort(key=lambda r: r["final_score"], reverse=True)
+
             for i, r in enumerate(rows, start=1):
                 r["rank"] = i
+
             if rows:
                 rows[0]["is_top_candidate"] = True
                 for r in rows[1:]:
                     r["is_top_candidate"] = False
 
             accepted = sum(1 for r in rows if r["decision"] == "ACCEPT")
+
             summary = {
                 "total_resumes": len(rows),
                 "accepted": accepted,
                 "rejected": len(rows) - accepted,
                 "best_candidate": rows[0]["resume_name"] if rows else "—",
             }
+
             results = rows
 
     return render_template(
@@ -299,7 +291,9 @@ def index():
         results=results,
         summary=summary,
     )
-
+# 🔹 ALWAYS LAST PART OF FILE
+import os
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
