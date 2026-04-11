@@ -23,7 +23,18 @@ EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
 PHONE_RE = re.compile(r"(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}")
 @app.route("/", methods=["GET", "POST"])
 def index():
-    return render_template("index.html", ...)
+    job_description = ""
+    errors = []
+    results = []
+    summary = None
+
+    return render_template(
+        "index.html",
+        job_description=job_description,
+        errors=errors,
+        results=results,
+        summary=summary,
+    )
 
 # 🔹 RUN APP (VERY IMPORTANT FOR RENDER)
 import os
