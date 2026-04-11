@@ -12,8 +12,7 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024  # 32 MB total request
-@app.route("/", methods=["GET", "POST"])
-def index():
+
 
 try:
     nlp = spacy.load("en_core_web_sm")
@@ -22,6 +21,18 @@ except OSError:
 
 EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
 PHONE_RE = re.compile(r"(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}")
+@app.route("/", methods=["GET", "POST"])
+def index():
+    return render_template("index.html", ...)
+
+# 🔹 RUN APP (VERY IMPORTANT FOR RENDER)
+import os
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+
 
 
 def extract_text_pdf(stream) -> str:
